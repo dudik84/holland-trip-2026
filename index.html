@@ -64,7 +64,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Ro
 
 .timeline{position:relative}
 .tl-line{position:absolute;right:44px;top:8px;bottom:8px;width:2px;background:var(--border);pointer-events:none}
-.ev-row{display:flex;margin-bottom:9px;position:relative;flex-direction:row-reverse}
+.ev-row{display:flex;margin-bottom:9px;position:relative;flex-direction:row-reverse;min-width:0;overflow:hidden}
 .ev-tc{width:44px;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-start;padding-left:8px;padding-top:14px}
 .ev-time{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
 .ev-dc{width:14px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;padding-top:16px}
@@ -75,7 +75,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Ro
 .ev-dot.t-food{background:var(--food);box-shadow:0 0 0 2px var(--food)}
 .ev-dot.t-resort{background:var(--resort);box-shadow:0 0 0 2px var(--resort)}
 .ev-dot.t-optional{background:var(--optional);box-shadow:0 0 0 2px var(--optional)}
-.ev-card{flex:1;background:var(--card);border-radius:11px;padding:10px 12px 9px;margin-right:9px;box-shadow:var(--shadow);border-right:3px solid #CBD5E1;cursor:pointer;transition:transform .12s}
+.ev-card{flex:1;background:var(--card);border-radius:11px;padding:10px 12px 9px;margin-right:9px;box-shadow:var(--shadow);border-right:3px solid #CBD5E1;cursor:pointer;transition:transform .12s;min-width:0;overflow:hidden}
 .ev-card:active{transform:scale(.98)}
 .ev-card.t-transport{border-right-color:var(--transport)}
 .ev-card.t-hotel{border-right-color:var(--hotel)}
@@ -83,13 +83,13 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Ro
 .ev-card.t-food{border-right-color:var(--food)}
 .ev-card.t-resort{border-right-color:var(--resort)}
 .ev-card.t-optional{border-right-color:var(--optional);border-right-style:dashed}
-.ev-name{font-size:14px;font-weight:700;color:var(--text);line-height:1.3;display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap}
+.ev-name{font-size:14px;font-weight:700;color:var(--text);line-height:1.3;display:flex;align-items:flex-start;gap:5px;flex-wrap:wrap;word-break:break-word}
 .badge{font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;white-space:nowrap;flex-shrink:0;margin-top:2px}
 .b-opt{background:#D1FAE5;color:#065F46}
 .b-sun{background:#FEF9C3;color:#854D0E}
 .b-book{background:#DBEAFE;color:#1E40AF}
-.ev-addr{font-size:11px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ev-notes{font-size:12px;color:var(--text);margin-top:6px;line-height:1.6;white-space:pre-wrap}
+.ev-addr{font-size:11px;color:var(--muted);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ev-notes{font-size:12px;color:var(--text);margin-top:6px;line-height:1.6;white-space:pre-wrap;word-break:break-word;overflow-wrap:break-word;max-width:100%}
 .ev-res{display:inline-flex;align-items:center;gap:4px;background:#EFF6FF;color:#1D4ED8;font-size:11px;font-weight:700;padding:3px 8px;border-radius:5px;margin-top:5px}
 .ev-actions{display:flex;gap:7px;margin-top:7px;flex-wrap:wrap}
 .btn-map{display:inline-flex;align-items:center;gap:4px;background:#059669;color:#fff;font-size:11px;font-weight:700;padding:5px 10px;border-radius:7px;text-decoration:none}
@@ -106,7 +106,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Ro
 .hc-name{font-size:15px;font-weight:800;margin-bottom:5px}
 .hc-dates{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);margin-bottom:5px}
 .hc-nights{font-size:12px;color:var(--muted);margin-bottom:6px}
-.hc-addr{font-size:12px;color:var(--text);margin-bottom:7px;line-height:1.4}
+.hc-addr{font-size:12px;color:var(--text);margin-bottom:7px;line-height:1.4;word-break:break-word}
 .hc-res{display:inline-block;background:#F5F3FF;color:#6D28D9;font-size:12px;font-weight:700;padding:3px 9px;border-radius:6px;margin-bottom:7px}
 .voucher-btn{display:inline-flex;align-items:center;gap:4px;background:#fef3c7;color:#92400e;font-size:11px;font-weight:700;padding:5px 10px;border-radius:7px;border:none;cursor:pointer;font-family:inherit}
 .voucher-thumb{display:flex;align-items:center;gap:8px;background:#fef9ee;border:1px solid #fde68a;border-radius:8px;padding:8px 12px;margin-top:6px;cursor:pointer}
@@ -461,7 +461,7 @@ const PACKING = [
   ]},
 ];
 
-const CONTACTS = [
+let CONTACTS = [
   {group:'🚨 חירום',items:[
     {icon:'🚑',name:'חירום הולנד — משטרה/כיבוי/אמבולנס',num:'112',local:true},
     {icon:'🏥',name:'רפואה לא-דחופה',num:'0900-8844',local:true},
@@ -662,41 +662,6 @@ function openEditEvent(id){
   document.getElementById('editModal').classList.add('open');
 }
 function closeEditModal(){document.getElementById('editModal').classList.remove('open');}
-function saveEditModal(){
-  const ev=ITINERARY.find(e=>e.id===editingEventId);if(!ev)return;
-  ev.location=document.getElementById('ef_loc').value;
-  ev.time=document.getElementById('ef_time').value;
-  ev.address=document.getElementById('ef_addr').value;
-  ev.type=document.getElementById('ef_type').value;
-  ev.notes=document.getElementById('ef_notes').value;
-  ev.maps=document.getElementById('ef_maps').value;
-  ev.waze=document.getElementById('ef_waze').value;
-  ev.optional=ev.type==='optional';
-  closeEditModal();renderDayContent();saveLocalData();showToast('✅ עודכן');
-}
-
-function openAddEvent(date){
-  addingForDate=date;
-  document.getElementById('addModalBody').innerHTML=buildEventForm({date,time:'10:00',location:'',address:'',notes:'',maps:'',waze:'',type:'attraction'});
-  document.getElementById('addModal').classList.add('open');
-}
-function closeAddModal(){document.getElementById('addModal').classList.remove('open');}
-function saveAddModal(){
-  const type=document.getElementById('ef_type').value;
-  const nev={
-    id:'e'+Date.now(),date:addingForDate,
-    time:document.getElementById('ef_time').value,
-    location:document.getElementById('ef_loc').value,
-    address:document.getElementById('ef_addr').value,
-    type,optional:type==='optional',
-    notes:document.getElementById('ef_notes').value,
-    maps:document.getElementById('ef_maps').value,
-    waze:document.getElementById('ef_waze').value,
-  };
-  ITINERARY.push(nev);
-  ITINERARY.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
-  closeAddModal();buildDayStrip();renderDayContent();saveLocalData();showToast('✅ פעילות נוספה');
-}
 
 function deleteEvent(id){
   if(!confirm('למחוק פעילות זו?'))return;
@@ -774,22 +739,19 @@ function renderPacking(){
       <div class="pp-bar-bg"><div class="pp-bar" id="ppBar" style="width:${pct}%"></div></div>
     </div>`;
   PACKING.forEach(cat=>{
-    const cd=cat.items.filter(i=>c[i.id]).length;
-    html+=`<div class="pack-cat">
-      <div class="cat-header" onclick="toggleCat(this)">
-        <span class="cat-icon">${cat.cat.split(' ')[0]}</span>
-        <span class="cat-title">${cat.cat.slice(cat.cat.indexOf(' ')+1)}</span>
-        <span class="cat-done" id="catDone_${cat.items[0].id}">${cd}/${cat.items.length}</span>
-        <span class="cat-arrow">▾</span>
-      </div><div class="cat-body">`;
-    cat.items.forEach(item=>{
+    cat.items.forEach((item,ii)=>{
       const ck=!!c[item.id];
-      html+=`<div class="pack-item" onclick="toggleItem('${item.id}')">
-        <div class="pack-cb${ck?' checked':''}" id="cb_${item.id}"></div>
-        <div class="pack-text${ck?' done':''}" id="txt_${item.id}">${item.text}${item.sub?`<div class="pack-sub">${item.sub}</div>`:''}</div>
+      const catIdx=PACKING.indexOf(cat);
+      html+=`<div class="pack-item">
+        <div class="pack-cb${ck?' checked':''}" id="cb_${item.id}" onclick="toggleItem('${item.id}')"></div>
+        <div class="pack-text${ck?' done':''}" id="txt_${item.id}" onclick="toggleItem('${item.id}')" style="flex:1">${item.text}${item.sub?`<div class="pack-sub">${item.sub}</div>`:''}</div>
+        <div style="display:flex;gap:4px;flex-shrink:0">
+          <button class="btn-edit-ev" onclick="editPackItem(${catIdx},${ii})" style="padding:4px 7px;font-size:11px">✏️</button>
+          <button class="btn-del-ev" onclick="deletePackItem(${catIdx},${ii})" style="padding:4px 7px;font-size:11px">🗑️</button>
+        </div>
       </div>`;
     });
-    html+=`</div></div>`;
+    html+=`<button class="add-ev-btn" style="margin:6px 0 2px" onclick="addPackItem(${PACKING.indexOf(cat)})">➕ הוסף פריט</button>`;
   });
   html+=`<button class="pack-reset" onclick="resetPacking()">↺ איפוס רשימת האריזה</button>`;
   document.getElementById('packContent').innerHTML=html;
@@ -804,6 +766,9 @@ function resetPacking(){if(!confirm('לאפס?'))return;localStorage.removeItem(
 // ═══════════════════════════════════════════
 // RENDER CONTACTS
 // ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// RENDER CONTACTS — עם עריכה מלאה
+// ═══════════════════════════════════════════
 function renderContacts(){
   let html=`<div class="section-title">📞 אנשי קשר</div>
     <div class="sos-card">
@@ -811,19 +776,155 @@ function renderContacts(){
       <div class="sos-num-row"><span>משטרה / כיבוי / אמבולנס</span><a href="tel:112" class="btn-sos-call">112</a></div>
       <div class="sos-num-row"><span>רפואה לא-דחופה</span><a href="tel:09008844" class="btn-sos-call">0900-8844</a></div>
     </div>`;
-  CONTACTS.forEach(g=>{
+  CONTACTS.forEach((g,gi)=>{
     html+=`<div class="contact-group"><div class="cg-title">${g.group}</div>`;
-    g.items.forEach(c=>{
+    g.items.forEach((c,ci)=>{
       html+=`<div class="contact-card"><div class="cc-row">
         <div class="cc-icon">${c.icon}</div>
         <div class="cc-info"><div class="cc-name">${c.name}</div><div class="cc-num">${c.num}</div></div>
-        <div class="cc-actions"><a class="btn-ph${c.local?'':' intl'}" href="tel:${c.num.replace(/[\s\-]/g,'')}">📞 התקשר</a></div>
+        <div class="cc-actions" style="display:flex;gap:5px;flex-shrink:0">
+          <a class="btn-ph${c.local?'':' intl'}" href="tel:${c.num.replace(/[\s\-]/g,'')}">📞</a>
+          <button class="btn-edit-ev" onclick="editContact(${gi},${ci})" style="padding:5px 8px">✏️</button>
+          <button class="btn-del-ev" onclick="deleteContact(${gi},${ci})" style="padding:5px 8px">🗑️</button>
+        </div>
       </div></div>`;
     });
+    html+=`<button class="add-ev-btn" style="margin-bottom:8px" onclick="addContact(${gi})">➕ הוסף איש קשר</button>`;
     html+='</div>';
   });
   document.getElementById('contactsContent').innerHTML=html;
 }
+
+function editContact(gi,ci){
+  const c=CONTACTS[gi].items[ci];
+  document.getElementById('editModalTitle').textContent='✏️ עריכת איש קשר';
+  document.getElementById('editModalBody').innerHTML=`
+    <div class="form-group"><label class="form-label">שם</label>
+      <input class="form-input" id="ec_name" value="${c.name}"></div>
+    <div class="form-group"><label class="form-label">מספר טלפון</label>
+      <input class="form-input" id="ec_num" style="direction:ltr" value="${c.num}"></div>
+    <div class="form-group"><label class="form-label">אייקון</label>
+      <input class="form-input" id="ec_icon" value="${c.icon}" style="font-size:20px"></div>`;
+  editingEventId='contact_'+gi+'_'+ci;
+  document.getElementById('editModal').classList.add('open');
+}
+
+function saveEditModal(){
+  if(editingEventId&&editingEventId.startsWith('contact_')){
+    const parts=editingEventId.split('_');
+    const gi=parseInt(parts[1]);const ci=parseInt(parts[2]);
+    CONTACTS[gi].items[ci].name=document.getElementById('ec_name').value;
+    CONTACTS[gi].items[ci].num=document.getElementById('ec_num').value;
+    CONTACTS[gi].items[ci].icon=document.getElementById('ec_icon').value;
+    closeEditModal();renderContacts();saveLocalData();showToast('✅ עודכן');
+    return;
+  }
+  if(editingEventId&&editingEventId.startsWith('pack_')){
+    const parts=editingEventId.split('_');
+    const ci=parseInt(parts[1]);const ii=parseInt(parts[2]);
+    PACKING[ci].items[ii].text=document.getElementById('pi_text').value;
+    PACKING[ci].items[ii].sub=document.getElementById('pi_sub').value;
+    closeEditModal();renderPacking();saveLocalData();showToast('✅ עודכן');
+    return;
+  }
+  // עריכת פעילות רגילה
+  const ev=ITINERARY.find(e=>e.id===editingEventId);if(!ev)return;
+  ev.location=document.getElementById('ef_loc').value;
+  ev.time=document.getElementById('ef_time').value;
+  ev.address=document.getElementById('ef_addr').value;
+  ev.type=document.getElementById('ef_type').value;
+  ev.notes=document.getElementById('ef_notes').value;
+  ev.maps=document.getElementById('ef_maps').value;
+  ev.waze=document.getElementById('ef_waze').value;
+  ev.optional=ev.type==='optional';
+  closeEditModal();renderDayContent();saveLocalData();showToast('✅ עודכן');
+}
+
+function addContact(gi){
+  document.getElementById('editModalTitle').textContent='➕ איש קשר חדש';
+  document.getElementById('editModalBody').innerHTML=`
+    <div class="form-group"><label class="form-label">שם</label>
+      <input class="form-input" id="ec_name" placeholder="שם איש הקשר"></div>
+    <div class="form-group"><label class="form-label">מספר טלפון</label>
+      <input class="form-input" id="ec_num" style="direction:ltr" placeholder="+972..."></div>
+    <div class="form-group"><label class="form-label">אייקון</label>
+      <input class="form-input" id="ec_icon" value="👤" style="font-size:20px"></div>`;
+  editingEventId='newcontact_'+gi;
+  document.getElementById('editModal').classList.add('open');
+}
+
+function saveAddModal(){
+  if(editingEventId&&editingEventId.startsWith('newcontact_')){
+    const gi=parseInt(editingEventId.split('_')[1]);
+    CONTACTS[gi].items.push({
+      icon:document.getElementById('ec_icon').value||'👤',
+      name:document.getElementById('ec_name').value,
+      num:document.getElementById('ec_num').value,
+      local:true
+    });
+    closeAddModal();renderContacts();saveLocalData();showToast('✅ נוסף');
+    return;
+  }
+  if(editingEventId&&editingEventId.startsWith('newpack_')){
+    const ci=parseInt(editingEventId.split('_')[1]);
+    const newId='u'+Date.now();
+    PACKING[ci].items.push({id:newId,text:document.getElementById('pi_text').value,sub:document.getElementById('pi_sub').value});
+    closeAddModal();renderPacking();saveLocalData();showToast('✅ נוסף');
+    return;
+  }
+  // הוספת פעילות רגילה
+  const type=document.getElementById('ef_type').value;
+  const nev={
+    id:'e'+Date.now(),date:addingForDate,
+    time:document.getElementById('ef_time').value,
+    location:document.getElementById('ef_loc').value,
+    address:document.getElementById('ef_addr').value,
+    type,optional:type==='optional',
+    notes:document.getElementById('ef_notes').value,
+    maps:document.getElementById('ef_maps').value,
+    waze:document.getElementById('ef_waze').value,
+  };
+  ITINERARY.push(nev);
+  ITINERARY.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  closeAddModal();buildDayStrip();renderDayContent();saveLocalData();showToast('✅ פעילות נוספה');
+}
+
+function deleteContact(gi,ci){
+  if(!confirm('למחוק איש קשר זה?'))return;
+  CONTACTS[gi].items.splice(ci,1);
+  renderContacts();saveLocalData();showToast('🗑️ נמחק');
+}
+
+// עריכת פריטי אריזה
+function editPackItem(ci,ii){
+  const item=PACKING[ci].items[ii];
+  document.getElementById('editModalTitle').textContent='✏️ עריכת פריט';
+  document.getElementById('editModalBody').innerHTML=`
+    <div class="form-group"><label class="form-label">שם הפריט</label>
+      <input class="form-input" id="pi_text" value="${item.text}"></div>
+    <div class="form-group"><label class="form-label">הערה (אופציונלי)</label>
+      <input class="form-input" id="pi_sub" value="${item.sub||''}"></div>`;
+  editingEventId='pack_'+ci+'_'+ii;
+  document.getElementById('editModal').classList.add('open');
+}
+
+function deletePackItem(ci,ii){
+  if(!confirm('למחוק פריט זה?'))return;
+  PACKING[ci].items.splice(ii,1);
+  renderPacking();saveLocalData();showToast('🗑️ נמחק');
+}
+
+function addPackItem(ci){
+  document.getElementById('editModalTitle').textContent='➕ פריט חדש לאריזה';
+  document.getElementById('editModalBody').innerHTML=`
+    <div class="form-group"><label class="form-label">שם הפריט</label>
+      <input class="form-input" id="pi_text" placeholder="לדוגמה: מטריה"></div>
+    <div class="form-group"><label class="form-label">הערה (אופציונלי)</label>
+      <input class="form-input" id="pi_sub" placeholder="הערה קצרה..."></div>`;
+  editingEventId='newpack_'+ci;
+  document.getElementById('addModal').classList.add('open');
+}
+
 
 // ═══════════════════════════════════════════
 // RENDER DOCS
