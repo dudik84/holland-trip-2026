@@ -968,6 +968,33 @@ function updateSyncStatus(state,msg){
   else{txt.textContent=appsScriptUrl?'מחובר — לחץ משוך/שמור':'לא מחובר לגיליון';}
 }
 
+
+function formatDateFromSheet(raw){
+  if(!raw&&raw!==0)return'';
+  if(typeof raw==='string'&&raw.match(/^\d{4}-\d{2}-\d{2}/))return raw.slice(0,10);
+  if(typeof raw==='string'&&raw.match(/^\d{1,2}\/\d{1,2}\/\d{4}/)){
+    const p=raw.split('/');return`${p[2]}-${p[1].padStart(2,'0')}-${p[0].padStart(2,'0')}`;
+  }
+  try{
+    const d=new Date(raw);
+    if(!isNaN(d.getTime())){
+      return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    }
+  }catch(e){}
+  return String(raw).trim();
+}
+
+function formatTimeFromSheet(raw){
+  if(!raw&&raw!==0)return'09:00';
+  if(typeof raw==='string'&&raw.match(/^\d{1,2}:\d{2}/))return raw.slice(0,5);
+  if(typeof raw==='number'&&raw<1){
+    const totalMin=Math.round(raw*24*60);
+    const h=Math.floor(totalMin/60);const m=totalMin%60;
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+  }
+  return String(raw).trim()||'09:00';
+}
+
 async function pullFromSheets(){
   if(!appsScriptUrl){openUrlModal();return;}
   updateSyncStatus('syncing','מושך מהגיליון...');
@@ -975,13 +1002,38 @@ async function pullFromSheets(){
     const res=await fetch(appsScriptUrl+'?action=pull');
     const data=await res.json();
     if(data.itinerary&&data.itinerary.length){
-      ITINERARY=data.itinerary;
+      ITINERARY=data.itinerary.map((row,i)=>{
+        const dateRaw=row.date||row.Date||row.DATE||'';
+        const timeRaw=row.time||row.Hour||row.hour||row.Time||'';
+        const loc=row.location||row.Location||row.mission||row.Mission||'';
+        const addr=row.address||row.Address||'';
+        const notes=row.notes||row.Notes||'';
+        const maps=row.maps||row['Google Maps link']||row['Google Maps Link']||'';
+        const waze=row.waze||row.Waze||'';
+        const type=row.type||row.Type||'attraction';
+        return{
+          id:row.id||'g'+i,
+          date:formatDateFromSheet(dateRaw),
+          time:formatTimeFromSheet(timeRaw),
+          location:String(loc).trim(),
+          address:String(addr).trim(),
+          notes:String(notes).trim(),
+          maps:String(maps).trim(),
+          waze:String(waze).trim(),
+          type:String(type).trim()||'attraction',
+          optional:row.optional==='כן'||row.optional===true,
+          weather:row.weather==='כן'||row.weather===true,
+          bookAhead:row.bookAhead==='כן'||row.bookAhead===true,
+        };
+      }).filter(e=>e.date&&e.location);
+      ITINERARY.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
       buildDayStrip();renderDayContent();
-      updateSyncStatus('synced');showToast('⬇️ עודכן מהגיליון');
+      updateSyncStatus('synced');showToast('⬇️ עודכן — '+ITINERARY.length+' פעילויות');
       saveLocalData();
     } else {throw new Error('הגיליון ריק');}
   }catch(err){updateSyncStatus('error');showToast('❌ '+err.message);}
 }
+
 
 async function pushToSheets(){
   if(!appsScriptUrl){openUrlModal();return;}
