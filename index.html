@@ -1011,35 +1011,49 @@ function closeSOS(e){if(!e||e.target===document.getElementById('sosOverlay'))doc
 // ═══════════════════════════════════════════
 // GOOGLE SHEETS SYNC
 // ═══════════════════════════════════════════
-const APPS_SCRIPT_CODE = `// הדבק קוד זה ב-Google Apps Script של הגיליון שלך
-// Extensions → Apps Script → מחק הכל → הדבק → Deploy → New Deployment → Web App → Anyone
+const APPS_SCRIPT_CODE = `// הדבק קוד זה ב-Google Apps Script של הגיליון שלך (תומך בלו"ז + אריזה)
+// Extensions -> Apps Script -> מחק הכל -> הדבק -> Deploy -> Manage deployments -> Edit (עיפרון) -> New version -> Deploy
 
 function doGet(e) {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Itinerary') || 
-                SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-  const rows = sheet.getDataRange().getValues();
-  const headers = rows[0];
-  const itinerary = rows.slice(1).filter(r => r[0]).map(r => {
-    const obj = {};
-    headers.forEach((h, i) => obj[h] = r[i]);
-    return obj;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const itSheet = ss.getSheetByName('Itinerary') || ss.getActiveSheet();
+  const itRows = itSheet.getDataRange().getValues();
+  const itHeaders = itRows[0];
+  const itinerary = itRows.slice(1).filter(r => r[0]).map(r => {
+    const obj = {}; itHeaders.forEach((h, i) => obj[h] = r[i]); return obj;
   });
-  return ContentService.createTextOutput(JSON.stringify({itinerary}))
+  let packing = [];
+  const pk = ss.getSheetByName('Packing');
+  if (pk) {
+    const pr = pk.getDataRange().getValues();
+    const ph = pr[0];
+    packing = pr.slice(1).filter(r => r[1] || r[2]).map(r => {
+      const o = {}; ph.forEach((h, i) => o[h] = r[i]); return o;
+    });
+  }
+  return ContentService.createTextOutput(JSON.stringify({itinerary: itinerary, packing: packing}))
     .setMimeType(ContentService.MimeType.JSON);
 }
 
 function doPost(e) {
   try {
     const data = JSON.parse(e.postData.contents);
-    if (data.action === 'push' && data.itinerary) {
-      const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Itinerary') || 
-                    SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
-      sheet.clearContents();
-      const headers = ['id','date','time','location','address','notes','type','maps','waze','optional','weather','bookAhead'];
-      sheet.appendRow(headers);
-      data.itinerary.forEach(ev => {
-        sheet.appendRow(headers.map(h => ev[h] || ''));
-      });
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (data.action === 'push') {
+      if (data.itinerary) {
+        const sheet = ss.getSheetByName('Itinerary') || ss.getActiveSheet();
+        sheet.clearContents();
+        const headers = ['id','date','time','location','address','notes','type','maps','waze','optional','weather','bookAhead'];
+        sheet.appendRow(headers);
+        data.itinerary.forEach(ev => { sheet.appendRow(headers.map(h => ev[h] || '')); });
+      }
+      if (data.packing) {
+        let pk = ss.getSheetByName('Packing'); if (!pk) pk = ss.insertSheet('Packing');
+        pk.clearContents();
+        const ph = ['category','id','text','sub','checked'];
+        pk.appendRow(ph);
+        data.packing.forEach(it => { pk.appendRow(ph.map(h => it[h] || '')); });
+      }
     }
     return ContentService.createTextOutput(JSON.stringify({success:true}))
       .setMimeType(ContentService.MimeType.JSON);
@@ -1129,7 +1143,8 @@ async function pullFromSheets(){
         };
       }).filter(e=>e.date&&e.location);
       ITINERARY.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
-      buildDayStrip();renderDayContent();
+      if(data.packing&&data.packing.length){const cats=[],map={},chk={};data.packing.forEach(row=>{const category=String(row.category||row.Category||'').trim();const id=String(row.id||row.ID||'').trim();const text=String(row.text||row.Text||'').trim();const sub=String(row.sub||row.Sub||'').trim();const isChk=row.checked===true||String(row.checked||'').trim()==='כן';if(!id||!text)return;if(!map[category]){map[category]={cat:category,items:[]};cats.push(map[category]);}map[category].items.push({id,text,sub});if(isChk)chk[id]=true;});if(cats.length){PACKING.length=0;cats.forEach(c=>PACKING.push(c));saveChecked(chk);}}
+      buildDayStrip();renderDayContent();renderPacking();
       updateSyncStatus('synced');showToast('⬇️ עודכן — '+ITINERARY.length+' פעילויות');
       saveLocalData();
     } else {throw new Error('הגיליון ריק');}
@@ -1141,7 +1156,8 @@ async function pushToSheets(){
   if(!appsScriptUrl){openUrlModal();return;}
   updateSyncStatus('syncing','שולח לגיליון...');
   try{
-    const payload={action:'push',itinerary:ITINERARY.map(e=>({
+    const _chk=getChecked();const packing=[];PACKING.forEach(cat=>cat.items.forEach(it=>packing.push({category:cat.cat,id:it.id,text:it.text,sub:it.sub||'',checked:_chk[it.id]?'כן':''})));
+    const payload={action:'push',packing,itinerary:ITINERARY.map(e=>({
       id:e.id,date:e.date,time:e.time,location:e.location,
       address:e.address,notes:e.notes,type:e.type,
       maps:e.maps||'',waze:e.waze||'',
