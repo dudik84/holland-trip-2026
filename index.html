@@ -662,6 +662,7 @@ function openEditEvent(id){
   document.getElementById('editModal').classList.add('open');
 }
 function closeEditModal(){document.getElementById('editModal').classList.remove('open');}
+function closeAddModal(){document.getElementById('addModal').classList.remove('open');}
 
 function deleteEvent(id){
   if(!confirm('למחוק פעילות זו?'))return;
@@ -1146,7 +1147,7 @@ async function pushToSheets(){
       maps:e.maps||'',waze:e.waze||'',
       optional:e.optional?'כן':'',weather:e.weather?'כן':'',bookAhead:e.bookAhead?'כן':''
     }))};
-    const res=await fetch(appsScriptUrl,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'application/json'}});
+    const res=await fetch(appsScriptUrl,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain;charset=utf-8'}});
     const data=await res.json();
     if(data.success){updateSyncStatus('synced');showToast('⬆️ נשמר בגיליון');}
     else throw new Error(data.error||'שגיאה');
@@ -1161,6 +1162,7 @@ function saveLocalData(){
     localStorage.setItem('trip_itinerary',JSON.stringify(ITINERARY));
     localStorage.setItem('trip_hotels',JSON.stringify(HOTELS));
     localStorage.setItem('trip_docs',JSON.stringify(DOCUMENTS));
+    localStorage.setItem('trip_packing',JSON.stringify(PACKING));
   }catch(e){showToast('⚠️ לא ניתן לשמור — זיכרון מלא');}
 }
 function loadLocalData(){
@@ -1168,6 +1170,7 @@ function loadLocalData(){
     const it=localStorage.getItem('trip_itinerary');if(it)ITINERARY=JSON.parse(it);
     const ht=localStorage.getItem('trip_hotels');if(ht)HOTELS=JSON.parse(ht);
     const dt=localStorage.getItem('trip_docs');if(dt)DOCUMENTS=JSON.parse(dt);
+    const pk=localStorage.getItem('trip_packing');if(pk){const a=JSON.parse(pk);PACKING.length=0;a.forEach(c=>PACKING.push(c));}
   }catch(e){}
 }
 
