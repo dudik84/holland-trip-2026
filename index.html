@@ -295,7 +295,7 @@ html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Ro
 <div class="modal-overlay" id="addModal">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title">➕ הוספת פעילות</div>
+      <div class="modal-title" id="addModalTitle">➕ הוספת פעילות</div>
       <button class="modal-close" onclick="closeAddModal()">✕</button>
     </div>
     <div class="modal-body" id="addModalBody"></div>
@@ -841,8 +841,8 @@ function saveEditModal(){
 }
 
 function addContact(gi){
-  document.getElementById('editModalTitle').textContent='➕ איש קשר חדש';
-  document.getElementById('editModalBody').innerHTML=`
+  document.getElementById('addModalTitle').textContent='➕ איש קשר חדש';
+  document.getElementById('addModalBody').innerHTML=`
     <div class="form-group"><label class="form-label">שם</label>
       <input class="form-input" id="ec_name" placeholder="שם איש הקשר"></div>
     <div class="form-group"><label class="form-label">מספר טלפון</label>
@@ -850,7 +850,7 @@ function addContact(gi){
     <div class="form-group"><label class="form-label">אייקון</label>
       <input class="form-input" id="ec_icon" value="👤" style="font-size:20px"></div>`;
   editingEventId='newcontact_'+gi;
-  document.getElementById('editModal').classList.add('open');
+  document.getElementById('addModal').classList.add('open');
 }
 
 function saveAddModal(){
@@ -915,8 +915,8 @@ function deletePackItem(ci,ii){
 }
 
 function addPackItem(ci){
-  document.getElementById('editModalTitle').textContent='➕ פריט חדש לאריזה';
-  document.getElementById('editModalBody').innerHTML=`
+  document.getElementById('addModalTitle').textContent='➕ פריט חדש לאריזה';
+  document.getElementById('addModalBody').innerHTML=`
     <div class="form-group"><label class="form-label">שם הפריט</label>
       <input class="form-input" id="pi_text" placeholder="לדוגמה: מטריה"></div>
     <div class="form-group"><label class="form-label">הערה (אופציונלי)</label>
