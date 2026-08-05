@@ -1011,28 +1011,40 @@ function closeSOS(e){if(!e||e.target===document.getElementById('sosOverlay'))doc
 // ═══════════════════════════════════════════
 // GOOGLE SHEETS SYNC
 // ═══════════════════════════════════════════
-const APPS_SCRIPT_CODE = `// הדבק קוד זה ב-Google Apps Script של הגיליון שלך (תומך בלו"ז + אריזה)
-// Extensions -> Apps Script -> מחק הכל -> הדבק -> Deploy -> Manage deployments -> Edit (עיפרון) -> New version -> Deploy
+const APPS_SCRIPT_CODE = `// הדבק קוד זה ב-Google Apps Script של הגיליון (תומך לו"ז + אריזה, שומר שעות כטקסט)
+// Extensions -> Apps Script -> מחק הכל -> הדבק -> שמור -> Deploy -> Manage deployments -> Edit -> New version -> Deploy
 
 function doGet(e) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const itSheet = ss.getSheetByName('Itinerary') || ss.getActiveSheet();
-  const itRows = itSheet.getDataRange().getValues();
-  const itHeaders = itRows[0];
-  const itinerary = itRows.slice(1).filter(r => r[0]).map(r => {
-    const obj = {}; itHeaders.forEach((h, i) => obj[h] = r[i]); return obj;
-  });
-  let packing = [];
-  const pk = ss.getSheetByName('Packing');
-  if (pk) {
-    const pr = pk.getDataRange().getValues();
-    const ph = pr[0];
-    packing = pr.slice(1).filter(r => r[1] || r[2]).map(r => {
-      const o = {}; ph.forEach((h, i) => o[h] = r[i]); return o;
+  try {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const itSheet = ss.getSheetByName('Itinerary') || ss.getActiveSheet();
+    const itRows = itSheet.getDataRange().getValues();
+    const itHeaders = itRows[0];
+    const itinerary = itRows.slice(1).filter(r => r[0]).map(r => {
+      const obj = {}; itHeaders.forEach((h, i) => obj[h] = r[i]); return obj;
     });
+    let packing = [];
+    const pk = ss.getSheetByName('Packing');
+    if (pk) {
+      const pr = pk.getDataRange().getValues();
+      const ph = pr[0];
+      packing = pr.slice(1).filter(r => r[1] || r[2]).map(r => {
+        const o = {}; ph.forEach((h, i) => o[h] = r[i]); return o;
+      });
+    }
+    return ContentService.createTextOutput(JSON.stringify({itinerary: itinerary, packing: packing})).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({itinerary: [], packing: [], error: String(err)})).setMimeType(ContentService.MimeType.JSON);
   }
-  return ContentService.createTextOutput(JSON.stringify({itinerary: itinerary, packing: packing}))
-    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function writeSheet_(sheet, headers, items) {
+  sheet.clear();
+  const rows = items.map(it => headers.map(h => it[h] || ''));
+  const all = [headers].concat(rows);
+  const range = sheet.getRange(1, 1, all.length, headers.length);
+  range.setNumberFormat('@');
+  range.setValues(all);
 }
 
 function doPost(e) {
@@ -1041,25 +1053,18 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     if (data.action === 'push') {
       if (data.itinerary) {
-        const sheet = ss.getSheetByName('Itinerary') || ss.getActiveSheet();
-        sheet.clearContents();
-        const headers = ['id','date','time','location','address','notes','type','maps','waze','optional','weather','bookAhead'];
-        sheet.appendRow(headers);
-        data.itinerary.forEach(ev => { sheet.appendRow(headers.map(h => ev[h] || '')); });
+        writeSheet_(ss.getSheetByName('Itinerary') || ss.getActiveSheet(),
+          ['id','date','time','location','address','notes','type','maps','waze','optional','weather','bookAhead'],
+          data.itinerary);
       }
       if (data.packing) {
         let pk = ss.getSheetByName('Packing'); if (!pk) pk = ss.insertSheet('Packing');
-        pk.clearContents();
-        const ph = ['category','id','text','sub','checked'];
-        pk.appendRow(ph);
-        data.packing.forEach(it => { pk.appendRow(ph.map(h => it[h] || '')); });
+        writeSheet_(pk, ['category','id','text','sub','checked'], data.packing);
       }
     }
-    return ContentService.createTextOutput(JSON.stringify({success:true}))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch(err) {
-    return ContentService.createTextOutput(JSON.stringify({success:false,error:err.message}))
-      .setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({success:true})).setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService.createTextOutput(JSON.stringify({success:false,error:String(err)})).setMimeType(ContentService.MimeType.JSON);
   }
 }`;
 
@@ -1111,12 +1116,19 @@ function formatTimeFromSheet(raw){
   return String(raw).trim()||'09:00';
 }
 
+async function syncFetchJson(url,opts){
+  for(let i=0;i<4;i++){
+    try{ const r=await fetch(url,opts); const t=await r.text(); if(t&&t.trim().charAt(0)==='{') return JSON.parse(t); }catch(e){}
+    await new Promise(res=>setTimeout(res,600*(i+1)));
+  }
+  throw new Error('החיבור לגיליון נכשל — נסה שוב');
+}
+
 async function pullFromSheets(){
   if(!appsScriptUrl){openUrlModal();return;}
   updateSyncStatus('syncing','מושך מהגיליון...');
   try{
-    const res=await fetch(appsScriptUrl+'?action=pull');
-    const data=await res.json();
+    const data=await syncFetchJson(appsScriptUrl+'?action=pull');
     if(data.itinerary&&data.itinerary.length){
       ITINERARY=data.itinerary.map((row,i)=>{
         const dateRaw=row.date||row.Date||row.DATE||'';
@@ -1163,8 +1175,7 @@ async function pushToSheets(){
       maps:e.maps||'',waze:e.waze||'',
       optional:e.optional?'כן':'',weather:e.weather?'כן':'',bookAhead:e.bookAhead?'כן':''
     }))};
-    const res=await fetch(appsScriptUrl,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain;charset=utf-8'}});
-    const data=await res.json();
+    const data=await syncFetchJson(appsScriptUrl,{method:'POST',body:JSON.stringify(payload),headers:{'Content-Type':'text/plain;charset=utf-8'}});
     if(data.success){updateSyncStatus('synced');showToast('⬆️ נשמר בגיליון');}
     else throw new Error(data.error||'שגיאה');
   }catch(err){updateSyncStatus('error');showToast('❌ '+err.message);}
